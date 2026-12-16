@@ -232,6 +232,19 @@ local function clear_matches(bufnr)
   M.matches[bufnr] = {}
 end
 
+--- Replace diagnostics within a line range, preserving diagnostics outside it
+---@param bufnr integer
+---@param start_line integer 0-indexed inclusive start line
+---@param end_line integer 0-indexed exclusive end line
+---@param diagnostics table[]
+local function set_range_diagnostics(bufnr, start_line, end_line, diagnostics)
+  local existing = vim.diagnostic.get(bufnr, { namespace = M.ns })
+  local filtered = vim.tbl_filter(function(d)
+    return d.lnum < start_line or d.lnum >= end_line
+  end, existing)
+  vim.diagnostic.set(M.ns, bufnr, vim.list_extend(filtered, diagnostics), {})
+end
+
 --- Check the current line
 function M.check_current_line()
   local bufnr = vim.api.nvim_get_current_buf()
@@ -241,6 +254,7 @@ function M.check_current_line()
 
   if not line or line == "" then
     vim.notify("Empty line", vim.log.levels.INFO)
+    set_range_diagnostics(bufnr, line_idx, line_idx + 1, {})
     return
   end
 
@@ -252,22 +266,13 @@ function M.check_current_line()
       return
     end
 
+    local diagnostics = matches_to_diagnostics(matches, line_idx, { line })
+    set_range_diagnostics(bufnr, line_idx, line_idx + 1, diagnostics)
+
     if #matches == 0 then
       vim.notify("No issues found", vim.log.levels.INFO)
       return
     end
-
-    -- Clear previous diagnostics for this line
-    local existing = vim.diagnostic.get(bufnr, { namespace = M.ns })
-    local filtered = vim.tbl_filter(function(d)
-      return d.lnum ~= line_idx
-    end, existing)
-    vim.diagnostic.set(M.ns, bufnr, filtered, {})
-
-    -- Add new diagnostics
-    local diagnostics = matches_to_diagnostics(matches, line_idx, { line })
-    local all_diagnostics = vim.list_extend(filtered, diagnostics)
-    vim.diagnostic.set(M.ns, bufnr, all_diagnostics, {})
 
     -- Store matches
     store_matches(bufnr, matches, line_idx)
@@ -300,22 +305,13 @@ function M.check_range(line1, line2)
       return
     end
 
+    local diagnostics = matches_to_diagnostics(matches, start_line, lines)
+    set_range_diagnostics(bufnr, start_line, end_line, diagnostics)
+
     if #matches == 0 then
       vim.notify("No issues found", vim.log.levels.INFO)
       return
     end
-
-    -- Clear previous diagnostics for this range
-    local existing = vim.diagnostic.get(bufnr, { namespace = M.ns })
-    local filtered = vim.tbl_filter(function(d)
-      return d.lnum < start_line or d.lnum >= end_line
-    end, existing)
-    vim.diagnostic.set(M.ns, bufnr, filtered, {})
-
-    -- Add new diagnostics
-    local diagnostics = matches_to_diagnostics(matches, start_line, lines)
-    local all_diagnostics = vim.list_extend(filtered, diagnostics)
-    vim.diagnostic.set(M.ns, bufnr, all_diagnostics, {})
 
     -- Store matches
     store_matches(bufnr, matches, start_line)
