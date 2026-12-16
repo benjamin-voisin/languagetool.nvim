@@ -438,13 +438,6 @@ function M.show_fixes_at_cursor()
       { choice }
     )
 
-    -- Remove the diagnostic
-    local existing = vim.diagnostic.get(bufnr, { namespace = M.ns })
-    local filtered = vim.tbl_filter(function(d)
-      return not (d.lnum == diag.lnum and d.col == diag.col)
-    end, existing)
-    vim.diagnostic.set(M.ns, bufnr, filtered, {})
-
     vim.notify("Applied fix: " .. choice, vim.log.levels.INFO)
   end)
 end
