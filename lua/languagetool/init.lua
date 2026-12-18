@@ -253,12 +253,12 @@ function M.check_current_line()
   local line = vim.api.nvim_buf_get_lines(bufnr, line_idx, line_idx + 1, false)[1]
 
   if not line or line == "" then
-    vim.notify("Empty line", vim.log.levels.INFO)
     set_range_diagnostics(bufnr, line_idx, line_idx + 1, {})
+    -- vim.notify("Empty line", vim.log.levels.INFO)
     return
   end
 
-  vim.notify("Checking with LanguageTool...", vim.log.levels.INFO)
+  -- vim.notify("Checking with LanguageTool...", vim.log.levels.INFO)
 
   check_text_async(line, function(matches, err)
     if err then
@@ -270,14 +270,14 @@ function M.check_current_line()
     set_range_diagnostics(bufnr, line_idx, line_idx + 1, diagnostics)
 
     if #matches == 0 then
-      vim.notify("No issues found", vim.log.levels.INFO)
+      -- vim.notify("No issues found", vim.log.levels.INFO)
       return
     end
 
     -- Store matches
     store_matches(bufnr, matches, line_idx)
 
-    vim.notify(string.format("Found %d issue(s)", #matches), vim.log.levels.INFO)
+    -- vim.notify(string.format("Found %d issue(s)", #matches), vim.log.levels.INFO)
   end)
 end
 
@@ -297,11 +297,11 @@ function M.check_range(line1, line2)
 
   local text = table.concat(lines, "\n")
 
-  vim.notify("Checking with LanguageTool...", vim.log.levels.INFO)
+  -- vim.notify("Checking with LanguageTool...", vim.log.levels.INFO)
 
   check_text_async(text, function(matches, err)
     if err then
-      vim.notify("LanguageTool error: " .. err, vim.log.levels.ERROR)
+      -- vim.notify("LanguageTool error: " .. err, vim.log.levels.ERROR)
       return
     end
 
@@ -309,14 +309,14 @@ function M.check_range(line1, line2)
     set_range_diagnostics(bufnr, start_line, end_line, diagnostics)
 
     if #matches == 0 then
-      vim.notify("No issues found", vim.log.levels.INFO)
+      -- vim.notify("No issues found", vim.log.levels.INFO)
       return
     end
 
     -- Store matches
     store_matches(bufnr, matches, start_line)
 
-    vim.notify(string.format("Found %d issue(s)", #matches), vim.log.levels.INFO)
+    -- vim.notify(string.format("Found %d issue(s)", #matches), vim.log.levels.INFO)
   end)
 end
 
